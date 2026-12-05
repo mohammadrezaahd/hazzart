@@ -65,7 +65,6 @@ export interface Project {
   /** Every image of the project, in the order the strip shows them. */
   images: ProjectMedia[];
   links: ProjectLink[];
-  description: string;
 }
 export interface NavigationItem {
   id: string;

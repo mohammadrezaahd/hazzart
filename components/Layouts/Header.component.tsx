@@ -55,7 +55,7 @@ function NavigationIndicator() {
         aria-current={isActive ? 'page' : undefined}
         className={item.icon ? 'table-link' : 'navigation-link'}
       >
-        {item.icon ? <Image src={item.icon} alt="" width={32} height={32} /> : <span>{item.label}</span>}
+        {item.icon ? <Image src={pathname === '/portfolio' ? '/portfolio/table.svg' : item.icon} alt="" width={32} height={32} /> : <span>{item.label}</span>}
       </Link>;
     })}
   </nav>;

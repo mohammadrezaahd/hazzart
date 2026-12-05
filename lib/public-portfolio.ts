@@ -63,7 +63,6 @@ function toProjects(
     id: project.id,
     name: project.title,
     tagline: "",
-    description: project.description ?? "",
     year: Number(project.started.slice(0, 4)) || 0,
     discipline: "",
     client: "",
