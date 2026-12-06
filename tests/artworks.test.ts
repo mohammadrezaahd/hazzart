@@ -58,3 +58,19 @@ test('paper sound is a valid nonempty PCM WAV file', () => {
   assert.equal(sound.toString('ascii', 8, 12), 'WAVE');
   assert.ok(sound.length > 1000);
 });
+
+
+test('mobile public pages retain the Figma 390px artboard geometry', () => {
+  const css = readFileSync('app/globals.css', 'utf8');
+  const finalAlignment = css.slice(css.lastIndexOf('/* Final Figma alignment'));
+  assert.match(finalAlignment, /\.artist-name\s*\{[^}]*text-transform:\s*uppercase/);
+  assert.match(finalAlignment, /--paintings-filter-top:\s*164\.5px/);
+  assert.match(finalAlignment, /--paintings-slider-top:\s*354px/);
+  assert.match(finalAlignment, /--projects-detail-top:\s*128\.33px/);
+  assert.match(finalAlignment, /--projects-slider-top:\s*354\.67px/);
+  assert.match(finalAlignment, /\.projects-detail\s*\{[^}]*gap:\s*20px/);
+  assert.match(finalAlignment, /\.projects-detail__info\s*\{[^}]*font-size:\s*16px/);
+  assert.match(finalAlignment, /\.artist-cv__copy\s*\{[^}]*font-size:\s*16px/);
+  assert.match(finalAlignment, /\.contact-body\s*\{[^}]*font-size:\s*16px/);
+  assert.match(finalAlignment, /\.portfolio-book-window\s*\{[^}]*top:\s*165px/);
+});

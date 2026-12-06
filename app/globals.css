@@ -5337,3 +5337,61 @@ body:has(.portfolio-experience) .site-header .table-link img {
     top: calc(50% - 8px);
   }
 }
+
+
+/* Final Figma alignment - shared header and 390px mobile artboards. */
+.artist-name {
+  width: 260px;
+  text-transform: uppercase;
+}
+.site-header { gap: 9px; }
+.desktop-navigation { gap: 9px; }
+.navigation-link { width: 90px; padding-left: 7px; }
+.table-link { width: 45px; height: 32px; }
+.table-link img { width: 32px; height: 32px; }
+@media (max-width: 767px) {
+  .site-header { left: 15px; right: 15px; top: max(15px, env(safe-area-inset-top)); }
+  .artist-name { width: 130px; }
+  .menu-toggle { display: flex; width: 35px; height: 35px; }
+  .menu-toggle img { width: 25px; height: 25px; }
+  .paintings-experience {
+    --paintings-filter-top: 164.5px;
+    --paintings-slider-top: 354px;
+    --paintings-slider-height: min(390px, calc(100dvh - 454px));
+  }
+  .projects-experience {
+    --projects-detail-top: 128.33px;
+    --projects-slider-top: 354.67px;
+    --projects-gutter: 20px;
+    --projects-pagination-bottom: 20px;
+  }
+  .projects-detail { gap: 20px; }
+  .projects-detail__name { font-size: 16px; font-style: italic; }
+  .projects-detail__info { font-size: 16px; }
+  .projects-slider .reusable-slider__frame { height: min(390px, calc(100dvh - 454px)); }
+  .artist-cv__title { font-size: 16px; }
+  .artist-cv__copy { font-size: 16px; line-height: 1.4; }
+  .contact-content { width: min(314px, calc(100% - 76px)); margin-top: 173.5px; }
+  .contact-title {
+    width: 90px; height: 32px; margin-bottom: 0; font-size: 16px;
+    font-weight: 400; line-height: 1.3;
+  }
+  .contact-body { font-size: 16px; font-weight: 400; line-height: 1.4; }
+  .contact-body p { margin-bottom: 22px; }
+  .contact-socials {
+    left: 38px; right: 38px; bottom: max(20px, env(safe-area-inset-bottom));
+    width: auto; gap: 0;
+  }
+  .contact-socials-label { font-size: 14px; }
+  .contact-socials-list { gap: 10px; }
+  .portfolio-book-window { top: 165px; width: min(314px, calc(100vw - 76px)); }
+  .portfolio-mobile-title { height: 32px; }
+  .portfolio-mobile-controls { margin-top: 20px; }
+}
+
+@media (min-width: 768px) and (max-width: 980px) {
+  .artist-name { width: auto; }
+  .desktop-navigation { gap: 4px; }
+  .navigation-link { width: auto; padding-left: 4px; }
+  .table-link { width: 32px; }
+}
