@@ -143,8 +143,8 @@ export async function setActivePortfolioPdf(id: string) {
 }
 
 export async function streamPortfolioPdf(id: string, ifNoneMatch?: string | null) {
-  const pdf = await getPortfolioPdfById(id);
-  if (!pdf) return null;
+  const pdf = await getCachedActivePortfolioPdf();
+  if (!pdf || pdf.id !== id) return null;
 
   const result = await get(pdf.pathname, {
     access: "private",
