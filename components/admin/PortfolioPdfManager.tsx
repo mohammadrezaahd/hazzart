@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { getAdminPortfolioPdfs, setActiveAdminPortfolioPdf } from "@/components/api/portfolio-pdfs";
+import { getAdminPortfolioPdfs, registerAdminPortfolioPdf, setActiveAdminPortfolioPdf } from "@/components/api/portfolio-pdfs";
 import { getApiErrorMessage } from "@/components/api/client";
 import type { PortfolioPdf } from "@/interfaces/PortfolioPdf";
 
@@ -49,7 +49,7 @@ export default function PortfolioPdfManager() {
     }
 
     if (file.size <= 0 || file.size > MAX_PDF_SIZE) {
-      setError("PDF files must be smaller than 50 MB.");
+      setError("PDF files must be 50 MB or smaller.");
       return;
     }
 
@@ -70,6 +70,7 @@ export default function PortfolioPdfManager() {
         onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
       });
 
+      await registerAdminPortfolioPdf(id, file.name);
       await loadFiles(false);
       setMessage("PDF uploaded successfully. It is saved in the archive and has not replaced the active version.");
     } catch (uploadError) {
