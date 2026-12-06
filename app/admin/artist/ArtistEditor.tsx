@@ -12,6 +12,7 @@ import type {
 import { getAdminArtist, updateAdminArtist } from "@/components/api/artist";
 import { getApiErrorMessage } from "@/components/api/client";
 import { useAdminStorage } from "@/components/hooks/useAdminStorage";
+import PortfolioPdfManager from "@/components/admin/PortfolioPdfManager";
 import { createArtistSocialPlatform, deleteArtistSocialPlatform } from "@/components/api/artist";
 
 const navigation = [
@@ -394,9 +395,7 @@ export default function ArtistEditor({ username }: { username: string }) {
               <p className="admin-eyebrow">ARTIST</p>
               <h1>Artist content.</h1>
               <p>
-                Manage the CV and contact information shown by the portfolio.
-                Public pages stay static for now; this screen only prepares and
-                stores the real content.
+                Manage the artist CV, the public Portfolio PDF and contact information from this workspace.
               </p>
             </div>
             <button
@@ -483,6 +482,7 @@ export default function ArtistEditor({ username }: { username: string }) {
                     onChange={(event) => setCvText(event.target.value)}
                     placeholder="Write the artist CV here…"
                   />
+                  <PortfolioPdfManager />
                 </section>
               )}
 
