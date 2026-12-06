@@ -334,7 +334,7 @@ export function PortfolioExperience() {
       <section className="portfolio-book-stage" aria-label="Portfolio book preview">
         <div className="portfolio-book-window">
           <div className="portfolio-mobile-title">Portfolio</div>
-          <div className="portfolio-spread" ref={bookRef} aria-live="polite">
+          <div className={"portfolio-spread" + (!pageImages.length && isLoading ? " portfolio-spread--loading" : "")} ref={bookRef} aria-live="polite">
             {pageImages.length ? null : isMobile
               ? isLoading ? <PageSkeleton /> : <EmptyPage />
               : isLoading ? <><PageSkeleton /><PageSkeleton /></> : <><EmptyPage /><EmptyPage /></>}
@@ -361,11 +361,10 @@ export function PortfolioExperience() {
         </div>
       </section>
 
-      {(isLoading || error) && (
-        <div className={'portfolio-feedback' + (error ? ' is-error' : '')} role="status">
-          {isLoading ? 'Preparing PDF preview…' : error}
-          {error && (
-            <button
+      {error && (
+        <div className="portfolio-feedback is-error" role="status">
+          {error}
+          <button
               type="button"
               className="portfolio-feedback__retry"
               onClick={() => {
@@ -378,8 +377,7 @@ export function PortfolioExperience() {
               }}
             >
               Try again
-            </button>
-          )}
+          </button>
         </div>
       )}
     </main>
