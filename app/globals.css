@@ -5186,6 +5186,33 @@ body:has(.portfolio-experience) .site-header .table-link img {
 }
 
 
+/* Keep the paintings loading placeholders aligned with the rendered slider. */
+.paintings-page-skeleton {
+  top: calc(var(--paintings-slider-top) - 24px);
+}
+
+/* Compact the desktop portfolio book and keep its loading state clear of pagination. */
+@media (min-width: 900px) {
+  .portfolio-book-stage {
+    --portfolio-book-width: min(1080px, calc(100vw - 220px), calc(104dvh + 20px));
+  }
+
+  .portfolio-spread.stf__parent {
+    top: calc(50% + 24px) !important;
+    width: var(--portfolio-book-width) !important;
+    max-width: 1080px !important;
+  }
+
+  .portfolio-spread--loading {
+    top: calc(50% + 24px);
+  }
+
+  .portfolio-spread--loading .portfolio-page {
+    width: min(590px, calc((100vw - 260px) / 2), 48dvh);
+  }
+}
+
+
 .portfolio-feedback__retry {
   margin-left: 12px;
   padding: 5px 10px;
