@@ -5329,3 +5329,11 @@ body:has(.portfolio-experience) .site-header .table-link img {
     animation: none;
   }
 }
+
+
+/* Keep the enlarged desktop book clear of its bottom progress indicator. */
+@media (min-width: 900px) {
+  .portfolio-spread.stf__parent {
+    top: calc(50% - 8px);
+  }
+}
