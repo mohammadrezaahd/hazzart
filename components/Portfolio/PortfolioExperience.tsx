@@ -156,7 +156,13 @@ export function PortfolioExperience() {
         if (cancelled) return;
         const page = await loadedPdf.getPage(pageNumber);
         const baseViewport = page.getViewport({ scale: 1 });
-        const scale = Math.min(1086 / baseViewport.width, 1536 / baseViewport.height);
+        // Render at 3x the PageFlip display size for crisp text and artwork on
+        // high-DPI screens and when the page is visually scaled during a flip.
+        const renderMultiplier = 3;
+        const scale = Math.min(
+          (543 * renderMultiplier) / baseViewport.width,
+          (768 * renderMultiplier) / baseViewport.height,
+        );
         const viewport = page.getViewport({ scale });
         const canvas = document.createElement('canvas');
         canvas.width = Math.ceil(viewport.width);
@@ -166,7 +172,8 @@ export function PortfolioExperience() {
         const renderTask: RenderTask = page.render({ canvas, canvasContext: context, viewport });
         await renderTask.promise;
         if (cancelled) return;
-        renderedPages.push(canvas.toDataURL('image/jpeg', 0.9));
+        // PNG keeps fine typography, line art, and gradients free from JPEG artifacts.
+        renderedPages.push(canvas.toDataURL('image/png'));
         canvas.width = 0;
         canvas.height = 0;
       }
