@@ -133,7 +133,7 @@ export default function PortfolioPdfManager() {
           {files.map((file) => {
             const active = file.id === activePdfId;
             return (
-              <div className="admin-platform-row" key={file.id}>
+              <div className="admin-platform-row" key={file.id} style={{ gridTemplateColumns: "minmax(0, 1fr) auto auto" }}>
                 <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                   <strong style={{ overflowWrap: "anywhere" }}>{file.name}</strong>
                   <span>{new Date(file.uploadedAt).toLocaleString()}</span>
