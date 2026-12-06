@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { getAdminPortfolioPdfs, setActiveAdminPortfolioPdf } from "@/components/api/portfolio-pdfs";
 import { getApiErrorMessage } from "@/components/api/client";
@@ -19,7 +19,7 @@ export default function PortfolioPdfManager() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadFiles(showLoading = true) {
+  const loadFiles = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
     setError("");
 
@@ -32,11 +32,11 @@ export default function PortfolioPdfManager() {
     } finally {
       if (showLoading) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void loadFiles();
-  }, []);
+  }, [loadFiles]);
 
   async function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
