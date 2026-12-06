@@ -46,7 +46,6 @@ export async function POST(request: Request) {
         }
 
         return {
-          access: "private",
           allowedContentTypes: ["application/pdf"],
           maximumSizeInBytes: MAX_PORTFOLIO_PDF_SIZE,
           addRandomSuffix: false,
