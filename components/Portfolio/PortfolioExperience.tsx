@@ -5,8 +5,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/types/src/display/api';
 import type { PageFlip } from 'page-flip/dist/js/page-flip.module.js';
 
-const EMPTY_BOOK_PAGE = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22543%22 height=%22768%22 viewBox=%220 0 543 768%22%3E%3Crect width=%22543%22 height=%22768%22 fill=%22white%22/%3E%3C/svg%3E';
-
 function PageSkeleton() {
   return (
     <div className="portfolio-page portfolio-page--loading" aria-label="Loading portfolio page" aria-busy="true">
