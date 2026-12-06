@@ -1,4 +1,4 @@
-import { get } from "@vercel/blob";
+import { get, head } from "@vercel/blob";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getDatabase } from "@/lib/mongodb";
 
@@ -70,6 +70,27 @@ export async function saveUploadedPortfolioPdf(input: {
   );
 
   return document;
+}
+
+export async function registerUploadedPortfolioPdf(input: { id: string; name: string }) {
+  if (!isUuid(input.id)) throw new Error("Invalid PDF identifier.");
+
+  const pathname = "portfolio-pdfs/" + input.id + ".pdf";
+  const metadata = await head(pathname);
+
+  if (metadata.contentType !== "application/pdf") {
+    throw new Error("The uploaded file is not a PDF document.");
+  }
+  if (metadata.size <= 0 || metadata.size > MAX_PORTFOLIO_PDF_SIZE) {
+    throw new Error("PDF files must be 50 MB or smaller.");
+  }
+
+  return saveUploadedPortfolioPdf({
+    id: input.id,
+    name: input.name,
+    pathname,
+    contentType: metadata.contentType,
+  });
 }
 
 export async function getPortfolioPdfsAdminPayload() {
