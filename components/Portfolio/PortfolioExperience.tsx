@@ -76,16 +76,47 @@ function ArrowButton({ direction, onClick, disabled, mobile = false }: {
 }
 
 export function PortfolioExperience() {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const bookRef = useRef<HTMLDivElement | null>(null);
   const pageFlipRef = useRef<PageFlip | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [pdfSource, setPdfSource] = useState<{ id: string; name: string; url: string } | null>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageImages, setPageImages] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadActivePdf = async () => {
+      try {
+        const response = await fetch('/api/public/portfolio-pdf', { cache: 'no-cache' });
+        if (!response.ok) throw new Error('Unable to load PDF metadata.');
+
+        const payload = await response.json() as {
+          pdf: { id: string; name: string; url: string } | null;
+        };
+
+        if (cancelled) return;
+        if (!payload.pdf) {
+          setError('The portfolio PDF has not been published yet.');
+          setIsLoading(false);
+          return;
+        }
+
+        setPdfSource(payload.pdf);
+      } catch (loadError) {
+        if (cancelled) return;
+        console.error('Unable to load active portfolio PDF:', loadError);
+        setError('The portfolio PDF could not be loaded. Please try again later.');
+        setIsLoading(false);
+      }
+    };
+
+    void loadActivePdf();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 899px)');
@@ -96,12 +127,7 @@ export function PortfolioExperience() {
   }, []);
 
   useEffect(() => {
-    if (!file) {
-      setPdf(null);
-      setPageImages([]);
-      setIsLoading(false);
-      return;
-    }
+    if (!pdfSource) return;
 
     let cancelled = false;
     let loadingTask: { promise: Promise<PDFDocumentProxy>; destroy: () => Promise<void> } | null = null;
@@ -114,8 +140,13 @@ export function PortfolioExperience() {
       const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
       if (cancelled) return;
       pdfjs.GlobalWorkerOptions.workerSrc = '/portfolio/pdf.worker.min.mjs';
+
+      const response = await fetch(pdfSource.url, { cache: 'force-cache' });
+      if (!response.ok) throw new Error('Unable to download the active portfolio PDF.');
+      const pdfData = new Uint8Array(await response.arrayBuffer());
+
       loadingTask = pdfjs.getDocument({
-        data: await file.arrayBuffer(),
+        data: pdfData,
         standardFontDataUrl: '/portfolio/standard_fonts/',
         cMapUrl: '/portfolio/cmaps/',
         cMapPacked: true,
@@ -152,7 +183,7 @@ export function PortfolioExperience() {
     void loadPdf().catch((loadError: unknown) => {
       if (cancelled) return;
       console.error('Unable to open portfolio PDF:', loadError);
-      setError('This PDF could not be opened. Please choose another file.');
+      setError('This PDF could not be opened. Please contact the administrator.');
       setIsLoading(false);
     });
 
@@ -160,7 +191,7 @@ export function PortfolioExperience() {
       cancelled = true;
       if (loadingTask) void loadingTask.destroy();
     };
-  }, [file]);
+  }, [pdfSource]);
 
   useEffect(() => {
     if (!pageImages.length || !bookRef.current) return;
@@ -247,48 +278,12 @@ export function PortfolioExperience() {
     if (book.getCurrentPageIndex() > 0) book.flipPrev('top');
   }, []);
 
-  const resetBook = () => {
-    if (!pageFlipRef.current) return;
-    pageFlipRef.current.updateFromImages([EMPTY_BOOK_PAGE, EMPTY_BOOK_PAGE]);
-    pageFlipRef.current.turnToPage(0);
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    event.target.value = '';
-    if (!selectedFile) return;
-    if (selectedFile.type !== 'application/pdf' && !selectedFile.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please choose a PDF file.');
-      return;
-    }
-    resetBook();
-    setFile(selectedFile);
-    setCurrentPage(1);
-  };
-
-  const clearFile = () => {
-    resetBook();
-    setFile(null);
-    setPdf(null);
-    setPageImages([]);
-    setCurrentPage(1);
-    setError('');
-  };
-
   const firstVisiblePage = pdf ? String(currentPage).padStart(2, '0') : '01';
   const lastVisiblePage = pdf ? String(Math.min(currentPage + (isMobile ? 0 : 1), pageCount)).padStart(2, '0') : '02';
   const progress = pageCount > 1 ? (currentPage - 1) / (pageCount - 1) : 0;
 
   return (
     <main className="portfolio-experience" id="main-content">
-      <div className="portfolio-upload">
-        <input ref={inputRef} type="file" accept="application/pdf,.pdf" onChange={handleFileChange} aria-label="Choose a portfolio PDF" />
-        <button type="button" onClick={() => inputRef.current?.click()}>{file ? 'Replace PDF' : 'Upload PDF'}</button>
-        {file && <span className="portfolio-upload__filename" title={file.name}>{file.name}</span>}
-        {file && <button type="button" className="portfolio-upload__clear" onClick={clearFile} aria-label="Remove PDF">×</button>}
-        <span className="portfolio-upload__note">LOCAL PREVIEW</span>
-      </div>
-
       <section className="portfolio-book-stage" aria-label="Portfolio book preview">
         <div className="portfolio-book-window">
           <div className="portfolio-mobile-title">Portfolio</div>
