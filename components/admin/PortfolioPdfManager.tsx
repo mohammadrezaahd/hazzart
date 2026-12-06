@@ -1,12 +1,49 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { upload } from "@vercel/blob/client";
-import { getAdminPortfolioPdfs, registerAdminPortfolioPdf, setActiveAdminPortfolioPdf } from "@/components/api/portfolio-pdfs";
+import {
+  createAdminPortfolioPdfUploadUrl,
+  getAdminPortfolioPdfs,
+  registerAdminPortfolioPdf,
+  setActiveAdminPortfolioPdf,
+} from "@/components/api/portfolio-pdfs";
 import { getApiErrorMessage } from "@/components/api/client";
 import type { PortfolioPdf } from "@/interfaces/PortfolioPdf";
 
 const MAX_PDF_SIZE = 50 * 1024 * 1024;
+
+function uploadFileToBlob(
+  url: string,
+  file: File,
+  onProgress: (percentage: number) => void,
+) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.timeout = 10 * 60 * 1000;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve();
+      } else {
+        reject(new Error("Blob upload failed (" + xhr.status + ")."));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error("Network error while uploading the PDF to Blob."));
+    xhr.ontimeout = () => reject(new Error("PDF upload timed out. Please try again."));
+    xhr.onabort = () => reject(new Error("PDF upload was cancelled."));
+    xhr.send(file);
+  });
+}
 
 export default function PortfolioPdfManager() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,8 +80,8 @@ export default function PortfolioPdfManager() {
     event.target.value = "";
     if (!file) return;
 
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      setError("Please choose a PDF file.");
+    if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf")) {
+      setError("Please choose a valid PDF file.");
       return;
     }
 
@@ -60,16 +97,13 @@ export default function PortfolioPdfManager() {
 
     try {
       const id = crypto.randomUUID();
+      const { presignedUrl, validUntil } = await createAdminPortfolioPdfUploadUrl(id, file.name);
 
-      await upload("portfolio-pdfs/" + id + ".pdf", file, {
-        access: "private",
-        contentType: "application/pdf",
-        handleUploadUrl: "/api/admin/portfolio-pdfs/upload",
-        clientPayload: JSON.stringify({ id, name: file.name }),
-        multipart: file.size > 5 * 1024 * 1024,
-        onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)),
-      });
+      if (!presignedUrl || Date.now() >= validUntil) {
+        throw new Error("The secure upload link is invalid or has expired. Please try again.");
+      }
 
+      await uploadFileToBlob(presignedUrl, file, setProgress);
       await registerAdminPortfolioPdf(id, file.name);
       await loadFiles(false);
       setMessage("PDF uploaded successfully. It is saved in the archive and has not replaced the active version.");
