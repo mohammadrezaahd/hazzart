@@ -1,74 +1,57 @@
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { NextResponse } from "next/server";
+import { issueSignedToken, presignUrl } from "@vercel/blob";
 import { requireAdminSession } from "@/lib/admin-auth";
 import {
   MAX_PORTFOLIO_PDF_SIZE,
   normalizePortfolioPdfName,
-  saveUploadedPortfolioPdf,
 } from "@/lib/portfolio-pdfs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function parsePayload(value: string | null | undefined) {
-  if (!value) throw new Error("Missing upload metadata.");
-
-  const payload = JSON.parse(value) as { id?: unknown; name?: unknown };
-  if (typeof payload.id !== "string" || typeof payload.name !== "string") {
-    throw new Error("Invalid upload metadata.");
-  }
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.id)) {
-    throw new Error("Invalid PDF identifier.");
-  }
-
-  return {
-    id: payload.id,
-    name: normalizePortfolioPdfName(payload.name),
-  };
-}
+const PDF_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UPLOAD_URL_TTL_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
-  let body: HandleUploadBody;
+  await requireAdminSession();
 
   try {
-    body = await request.json() as HandleUploadBody;
-  } catch {
-    return NextResponse.json({ error: "Invalid upload request." }, { status: 400 });
-  }
+    const body = await request.json() as { id?: unknown; name?: unknown };
+    if (typeof body.id !== "string" || !PDF_ID_PATTERN.test(body.id)) {
+      throw new Error("Invalid PDF identifier.");
+    }
+    if (typeof body.name !== "string") {
+      throw new Error("PDF filename is required.");
+    }
 
-  try {
-    const response = await handleUpload({
-      request,
-      body,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
-        await requireAdminSession();
+    const id = body.id;
+    const name = normalizePortfolioPdfName(body.name);
+    const pathname = "portfolio-pdfs/" + id + ".pdf";
+    const validUntil = Date.now() + UPLOAD_URL_TTL_MS;
 
-        const payload = parsePayload(clientPayload);
-        if (pathname !== "portfolio-pdfs/" + payload.id + ".pdf") {
-          throw new Error("Invalid PDF destination.");
-        }
-
-        return {
-          allowedContentTypes: ["application/pdf"],
-          maximumSizeInBytes: MAX_PORTFOLIO_PDF_SIZE,
-          addRandomSuffix: false,
-          tokenPayload: JSON.stringify(payload),
-        };
-      },
-      onUploadCompleted: async ({ blob, tokenPayload }) => {
-        const payload = parsePayload(tokenPayload);
-        await saveUploadedPortfolioPdf({
-          id: payload.id,
-          name: payload.name,
-          pathname: blob.pathname,
-          contentType: blob.contentType,
-        });
-      },
+    // Signed URLs use the project's Vercel OIDC credentials when available.
+    // This avoids requiring a long-lived BLOB_READ_WRITE_TOKEN just to mint
+    // client-upload tokens through @vercel/blob/client's handleUpload helper.
+    const signedToken = await issueSignedToken({
+      pathname,
+      operations: ["put"],
+      validUntil,
+      allowedContentTypes: ["application/pdf"],
+      maximumSizeInBytes: MAX_PORTFOLIO_PDF_SIZE,
     });
 
-    return NextResponse.json(response);
+    const { presignedUrl } = await presignUrl(signedToken, {
+      pathname,
+      operation: "put",
+      access: "private",
+      validUntil,
+    });
+
+    return Response.json(
+      { presignedUrl, id, name, validUntil },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "PDF upload failed.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const message = error instanceof Error ? error.message : "Could not prepare PDF upload.";
+    return Response.json({ error: message }, { status: 400 });
   }
 }
