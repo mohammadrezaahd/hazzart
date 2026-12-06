@@ -6,6 +6,8 @@ export interface AdminPaintingImage {
   name: string;
   contentType: string;
   size: number;
+  width?: number;
+  height?: number;
   starred?: boolean;
   tableDescription?: string;
   updatedAt?: string;

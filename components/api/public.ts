@@ -12,7 +12,10 @@ export interface PublicPortfolioResponse extends PortfolioData {
   }>;
 }
 
+const CACHE_TTL = 60_000;
+
 let cache: PublicPortfolioResponse | null = null;
+let cacheUpdatedAt = 0;
 let inFlight: Promise<PublicPortfolioResponse> | null = null;
 
 export function getPublicPortfolioSnapshot() {
@@ -23,9 +26,10 @@ async function refreshPublicPortfolio() {
   if (inFlight) return inFlight;
 
   inFlight = apiClient
-    .get<PublicPortfolioResponse>("/api/public/portfolio")
+    .get<PublicPortfolioResponse>("/api/public/portfolio", { timeout: 12_000 })
     .then((response) => {
       cache = response.data;
+      cacheUpdatedAt = Date.now();
       return response.data;
     })
     .finally(() => {
@@ -35,8 +39,10 @@ async function refreshPublicPortfolio() {
   return inFlight;
 }
 
-export async function getPublicPortfolio() {
-  if (!cache) return refreshPublicPortfolio();
+export async function getPublicPortfolio(options?: { forceRefresh?: boolean }) {
+  if (!options?.forceRefresh && cache && Date.now() - cacheUpdatedAt < CACHE_TTL) {
+    return cache;
+  }
 
   return refreshPublicPortfolio();
 }

@@ -11,33 +11,79 @@ interface ArtworkSliderProps {
   infinite?: boolean;
 }
 
+function hasStoredDimensions(artwork: Artwork) {
+  return Number.isFinite(artwork.image.width)
+    && Number.isFinite(artwork.image.height)
+    && artwork.image.width > 1
+    && artwork.image.height > 1;
+}
+
+function getStoredRatio(artwork: Artwork) {
+  const ratio = artwork.image.width / artwork.image.height;
+  const rotated = Math.abs(artwork.image.rotate ?? 0) % 180 === 90;
+  return rotated ? 1 / ratio : ratio;
+}
+
+function PaintingSliderSkeleton() {
+  return (
+    <div className="artwork-slider artwork-slider--loading" aria-label="Loading paintings" aria-busy="true">
+      <div className="artwork-slider-skeleton">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+    </div>
+  );
+}
+
 export function ArtworkSlider({ items, ariaLabel = 'Paintings', infinite = true }: ArtworkSliderProps) {
   const [ratios, setRatios] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
-    const loaders = items.map((artwork) => {
+    const missing = items.filter((artwork) => !hasStoredDimensions(artwork));
+    if (!missing.length) return;
+
+    const loaders = missing.map((artwork) => new Promise<[string, number] | null>((resolve) => {
       const loader = new window.Image();
-      loader.src = artwork.image.src;
-      return new Promise<[string, number] | null>((resolve) => {
-        loader.onload = () => {
-          if (loader.naturalWidth > 0 && loader.naturalHeight > 0) {
-            const rotated = Math.abs(artwork.image.rotate ?? 0) % 180 === 90;
-            resolve([artwork.id, rotated ? loader.naturalHeight / loader.naturalWidth : loader.naturalWidth / loader.naturalHeight]);
-          } else {
-            resolve(null);
-          }
-        };
-        loader.onerror = () => resolve(null);
+      loader.decoding = 'async';
+      loader.fetchPriority = 'low';
+      loader.onload = () => {
+        if (loader.naturalWidth > 0 && loader.naturalHeight > 0) {
+          const rotated = Math.abs(artwork.image.rotate ?? 0) % 180 === 90;
+          const ratio = loader.naturalWidth / loader.naturalHeight;
+          resolve([artwork.id, rotated ? 1 / ratio : ratio]);
+        } else {
+          resolve(null);
+        }
+      };
+      loader.onerror = () => resolve(null);
+      loader.src = '/_next/image?url=' + encodeURIComponent(artwork.image.src) + '&w=384&q=95';
+    }));
+
+    const timeout = window.setTimeout(() => {
+      if (!active) return;
+      active = false;
+      setRatios((current) => {
+        const next = { ...current };
+        missing.forEach((artwork) => {
+          if (!next[artwork.id]) next[artwork.id] = artwork.table.aspectRatio || 0.75;
+        });
+        return next;
       });
-    });
+    }, 8000);
 
     void Promise.all(loaders).then((loaded) => {
       if (!active) return;
+      window.clearTimeout(timeout);
       setRatios((current) => {
         const next = { ...current };
         loaded.forEach((entry) => {
           if (entry) next[entry[0]] = entry[1];
+        });
+        missing.forEach((artwork) => {
+          if (!next[artwork.id]) next[artwork.id] = artwork.table.aspectRatio || 0.75;
         });
         return next;
       });
@@ -45,13 +91,23 @@ export function ArtworkSlider({ items, ariaLabel = 'Paintings', infinite = true 
 
     return () => {
       active = false;
+      window.clearTimeout(timeout);
     };
   }, [items]);
 
+  const ratiosReady = items.every((artwork) => (
+    hasStoredDimensions(artwork) || Number.isFinite(ratios[artwork.id]) && ratios[artwork.id] > 0
+  ));
+
   const getRatio = useMemo(
-    () => (artwork: Artwork) => ratios[artwork.id] ?? artwork.table.aspectRatio,
+    () => (artwork: Artwork) => {
+      if (hasStoredDimensions(artwork)) return getStoredRatio(artwork);
+      return ratios[artwork.id] ?? artwork.table.aspectRatio ?? 0.75;
+    },
     [ratios],
   );
+
+  if (!ratiosReady) return <PaintingSliderSkeleton />;
 
   return (
     <ReusableSlider
@@ -99,7 +155,8 @@ export function ArtworkSlider({ items, ariaLabel = 'Paintings', infinite = true 
               alt={artwork.image.alt}
               fill
               sizes="(max-width: 767px) 78vw, 46vw"
-              priority={index < 4}
+              priority={index < 2}
+              quality={95}
               draggable={false}
             />
             <Image
@@ -108,7 +165,8 @@ export function ArtworkSlider({ items, ariaLabel = 'Paintings', infinite = true 
               alt={artwork.hoverImage.alt}
               fill
               sizes="(max-width: 767px) 78vw, 46vw"
-              priority={index < 4}
+              quality={95}
+              loading="lazy"
               draggable={false}
               aria-hidden
             />

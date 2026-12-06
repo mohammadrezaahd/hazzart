@@ -7,6 +7,8 @@ export interface AdminProjectImage {
   name: string;
   contentType: string;
   size: number;
+  width?: number;
+  height?: number;
 }
 
 export interface AdminProjectLink {
@@ -27,6 +29,7 @@ export interface AdminProject {
   /** Internal workflow status for this project. */
   projectStatusId: string;
   projectStatusName?: string;
+  dynamicFields?: Record<string, string>;
   images: AdminProjectImage[];
   links: AdminProjectLink[];
   createdAt: string;

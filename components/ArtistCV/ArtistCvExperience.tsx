@@ -123,10 +123,29 @@ export function ArtistCvExperience() {
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
   const [cvText, setCvText] = useState<string | null>(() => getPublicPortfolioSnapshot()?.cv ?? null);
+  const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'error'>(() => getPublicPortfolioSnapshot() ? 'ready' : 'loading');
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    void getPublicPortfolio().then((data) => setCvText(data.cv)).catch(() => setCvText(null));
-  }, []);
+    let active = true;
+    void getPublicPortfolio()
+      .then((data) => {
+        if (!active) return;
+        setCvText(data.cv);
+        setLoadStatus('ready');
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load artist CV:', error);
+        if (!active) return;
+        if (getPublicPortfolioSnapshot()) {
+          setCvText(getPublicPortfolioSnapshot()?.cv ?? '');
+          setLoadStatus('ready');
+        } else {
+          setLoadStatus('error');
+        }
+      });
+    return () => { active = false; };
+  }, [loadAttempt]);
 
   useEffect(() => {
     const element = bodyRef.current;
@@ -140,10 +159,27 @@ export function ArtistCvExperience() {
     const observer = new ResizeObserver(checkOverflow);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [cvText]);
 
   if (cvText === null) {
-    return <main className="artist-cv-experience" id="main-content"><div className="artist-cv__part"><div className="artist-cv__body"><div className="artist-cv__title">CV</div><p>Loading…</p></div></div></main>;
+    if (loadStatus === 'loading') {
+      return (
+        <main className="artist-cv-experience artist-cv--loading" id="main-content" aria-busy="true">
+          <div className="artist-cv__part">
+            <div className="artist-cv__body">
+              <div className="artist-cv__title">CV</div>
+              <div className="artist-cv-skeleton"><span /><span /><span /><span /><span /></div>
+            </div>
+          </div>
+        </main>
+      );
+    }
+    return (
+      <main className="artist-cv-experience content-load-error" id="main-content">
+        <p>We couldn’t load the CV.</p>
+        <button type="button" onClick={() => { setLoadStatus('loading'); setLoadAttempt((attempt) => attempt + 1); }}>Try again</button>
+      </main>
+    );
   }
 
   const paragraphs = cvText.split(/\n\s*\n|\n/).map((text) => text.trim()).filter(Boolean);

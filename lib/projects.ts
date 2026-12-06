@@ -3,6 +3,7 @@ import { del, put } from "@vercel/blob";
 import { getDatabase } from "@/lib/mongodb";
 import { getProjectStatuses } from "@/lib/project-statuses";
 import type { AdminProject, AdminProjectImage, AdminProjectStatus } from "@/interfaces/Project";
+import { getImageDimensions } from "@/utils/image-dimensions";
 
 const COLLECTION = "admin_projects";
 const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
@@ -106,6 +107,8 @@ async function uploadImage(file: File): Promise<AdminProjectImage> {
     addRandomSuffix: false,
   });
 
+  const dimensions = getImageDimensions(new Uint8Array(await file.arrayBuffer()));
+
   return {
     id: randomUUID(),
     fileId: blob.pathname,
@@ -113,6 +116,7 @@ async function uploadImage(file: File): Promise<AdminProjectImage> {
     name: file.name || "project-image",
     contentType: file.type,
     size: file.size,
+    ...(dimensions ?? {}),
   };
 }
 

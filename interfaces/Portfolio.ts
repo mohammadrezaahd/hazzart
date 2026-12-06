@@ -62,6 +62,7 @@ export interface Project {
   /** Internal project workflow status exposed on the public project page. */
   projectStatusId?: string;
   projectStatusName?: string;
+  dynamicFields: Record<string, string>;
   /** Every image of the project, in the order the strip shows them. */
   images: ProjectMedia[];
   links: ProjectLink[];

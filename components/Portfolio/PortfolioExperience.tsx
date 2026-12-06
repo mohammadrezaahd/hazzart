@@ -83,13 +83,15 @@ export function PortfolioExperience() {
   const [isMobile, setIsMobile] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
+  const pageImageUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadActivePdf = async () => {
       try {
-        const response = await fetch('/api/public/portfolio-pdf', { cache: 'no-cache' });
+        const response = await fetch('/api/public/portfolio-pdf', { cache: 'no-cache', signal: AbortSignal.timeout(12_000) });
         if (!response.ok) throw new Error('Unable to load PDF metadata.');
 
         const payload = await response.json() as {
@@ -114,7 +116,7 @@ export function PortfolioExperience() {
 
     void loadActivePdf();
     return () => { cancelled = true; };
-  }, []);
+  }, [retryToken]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 899px)');
@@ -139,7 +141,7 @@ export function PortfolioExperience() {
       if (cancelled) return;
       pdfjs.GlobalWorkerOptions.workerSrc = '/portfolio/pdf.worker.min.mjs';
 
-      const response = await fetch(pdfSource.url, { cache: 'force-cache' });
+      const response = await fetch(pdfSource.url, { cache: 'force-cache', signal: AbortSignal.timeout(60_000) });
       if (!response.ok) throw new Error('Unable to download the active portfolio PDF.');
       const pdfData = new Uint8Array(await response.arrayBuffer());
 
@@ -156,9 +158,9 @@ export function PortfolioExperience() {
         if (cancelled) return;
         const page = await loadedPdf.getPage(pageNumber);
         const baseViewport = page.getViewport({ scale: 1 });
-        // Render at 3x the PageFlip display size for crisp text and artwork on
-        // high-DPI screens and when the page is visually scaled during a flip.
-        const renderMultiplier = 3;
+        // Render at 4x display size on standard high-DPI screens. PDF text stays
+        // vector-based until this point; PNG keeps fine type and artwork lossless.
+        const renderMultiplier = Math.min(4.5, Math.max(3, window.devicePixelRatio * 2));
         const scale = Math.min(
           (543 * renderMultiplier) / baseViewport.width,
           (768 * renderMultiplier) / baseViewport.height,
@@ -172,10 +174,19 @@ export function PortfolioExperience() {
         const renderTask: RenderTask = page.render({ canvas, canvasContext: context, viewport });
         await renderTask.promise;
         if (cancelled) return;
-        // PNG keeps fine typography, line art, and gradients free from JPEG artifacts.
-        renderedPages.push(canvas.toDataURL('image/png'));
+        // Use lossless PNG blobs instead of large base64 data URLs.
+        const pageBlob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('Unable to encode a PDF preview page.'));
+          }, 'image/png');
+        });
+        const pageUrl = URL.createObjectURL(pageBlob);
+        pageImageUrlsRef.current.push(pageUrl);
+        renderedPages.push(pageUrl);
         canvas.width = 0;
         canvas.height = 0;
+        page.cleanup();
       }
 
       if (cancelled) return;
@@ -246,6 +257,36 @@ export function PortfolioExperience() {
         setCurrentPage(instance.getCurrentPageIndex() + 1);
       });
       instance.loadFromImages(pageImages);
+
+      // PageFlip's canvas renderer normally uses CSS pixels as its backing
+      // resolution. On high-DPI screens this downsamples the sharp PDF pages
+      // before they reach the display. Keep the CSS size, but render the canvas
+      // at a 2x–3x backing resolution and scale the drawing context accordingly.
+      const ui = (instance as unknown as {
+        getUI: () => {
+          getCanvas: () => HTMLCanvasElement;
+          resizeCanvas: () => void;
+        };
+        update: () => void;
+      }).getUI();
+
+      if (ui) {
+        ui.resizeCanvas = () => {
+          const canvas = ui.getCanvas();
+          const computed = window.getComputedStyle(canvas);
+          const cssWidth = Number.parseFloat(computed.width) || canvas.clientWidth;
+          const cssHeight = Number.parseFloat(computed.height) || canvas.clientHeight;
+          const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+
+          canvas.width = Math.max(1, Math.round(cssWidth * pixelRatio));
+          canvas.height = Math.max(1, Math.round(cssHeight * pixelRatio));
+          canvas.getContext('2d')?.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        };
+
+        ui.resizeCanvas();
+        (instance as unknown as { update: () => void }).update();
+      }
+
       pageFlipRef.current = instance;
     };
 
@@ -264,6 +305,8 @@ export function PortfolioExperience() {
       pageFlipRef.current.destroy();
       pageFlipRef.current = null;
     }
+    pageImageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    pageImageUrlsRef.current = [];
   }, []);
 
   const pageCount = pdf?.numPages ?? 0;
@@ -322,6 +365,22 @@ export function PortfolioExperience() {
       {(isLoading || error) && (
         <div className={'portfolio-feedback' + (error ? ' is-error' : '')} role="status">
           {isLoading ? 'Preparing PDF preview…' : error}
+          {error && (
+            <button
+              type="button"
+              className="portfolio-feedback__retry"
+              onClick={() => {
+                setError('');
+                setIsLoading(true);
+                setPdfSource(null);
+                setPdf(null);
+                setPageImages([]);
+                setRetryToken((token) => token + 1);
+              }}
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
     </main>

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { del, put } from "@vercel/blob";
 import { getDatabase } from "@/lib/mongodb";
 import type { AdminPainting, AdminPaintingImage, AdminPaintingStatus } from "@/interfaces/Painting";
+import { getImageDimensions } from "@/utils/image-dimensions";
 
 const COLLECTION = "admin_paintings";
 const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
@@ -101,12 +102,15 @@ async function uploadImage(file: File): Promise<AdminPaintingImage> {
     addRandomSuffix: false,
   });
 
+  const dimensions = getImageDimensions(new Uint8Array(await file.arrayBuffer()));
+
   return {
     fileId: blob.pathname,
     url: `/api/paintings/images/${blob.pathname}`,
     name: file.name || "painting-image",
     contentType: file.type,
     size: file.size,
+    ...(dimensions ?? {}),
   };
 }
 

@@ -7,6 +7,12 @@ import { getTableItems, getTableSettings } from "@/lib/table";
 
 const ARTIST_NAME = "Ghazal Shafiei";
 
+function getAspectRatio(width?: number, height?: number, fallback = 0.75) {
+  return Number.isFinite(width) && Number.isFinite(height) && (width ?? 0) > 0 && (height ?? 0) > 0
+    ? (width as number) / (height as number)
+    : fallback;
+}
+
 function toCategories(categories: Awaited<ReturnType<typeof getCategories>>): PaintingCategory[] {
   const topLevel = categories.filter((category) => category.parentId === null);
   return topLevel.map((category) => ({
@@ -21,69 +27,88 @@ function toCategories(categories: Awaited<ReturnType<typeof getCategories>>): Pa
 function toArtworks(
   paintings: Awaited<ReturnType<typeof getPaintings>>["paintings"],
 ): Artwork[] {
-  return paintings.map((painting, index) => {
-    const primary = painting.images[0];
-    const hover = painting.images[1];
-    const aspectRatio = 0.75;
-    const rotation = [0, -8, 10, -12, 7, -6][index % 6];
+  return paintings.flatMap((painting, index) => {
+    const primary = painting.images?.[0];
+    const hover = painting.images?.[1];
+    if (!primary?.url || !hover?.url) return [];
 
-    return {
+    const aspectRatio = getAspectRatio(primary.width, primary.height);
+    const rotation = [0, -8, 10, -12, 7, -6][index % 6];
+    const completedDate = typeof painting.completedDate === "string" ? painting.completedDate : "";
+    const categoryIds = Array.isArray(painting.categoryIds) ? painting.categoryIds : [];
+
+    return [{
       id: painting.id,
-      title: painting.name,
-      year: Number(painting.completedDate.slice(0, 4)) || 0,
+      title: painting.name || "Untitled painting",
+      year: Number(completedDate.slice(0, 4)) || 0,
       createdAt: painting.createdAt,
-      description: painting.description,
-      mediumId: painting.categoryIds[0] ?? "",
-      paintingCategoryIds: painting.categoryIds,
+      description: painting.description || "",
+      mediumId: categoryIds[0] ?? "",
+      paintingCategoryIds: categoryIds,
       image: {
         src: primary.url,
         alt: primary.name,
-        width: 1,
-        height: 1,
+        width: primary.width ?? 1,
+        height: primary.height ?? 1,
       },
       hoverImage: {
         src: hover.url,
         alt: hover.name,
-        width: 1,
-        height: 1,
+        width: hover.width ?? 1,
+        height: hover.height ?? 1,
       },
       dimensions: "",
       table: {
         rotation,
         aspectRatio,
       },
-    };
+    }];
   });
 }
 
 function toProjects(
   projects: Awaited<ReturnType<typeof getProjects>>,
 ): Project[] {
-  return projects.map((project) => ({
-    id: project.id,
-    name: project.title,
-    tagline: "",
-    year: Number(project.started.slice(0, 4)) || 0,
-    discipline: "",
-    client: "",
-    myRole: project.myRole ? [project.myRole] : [],
-    projectStatusId: project.projectStatusId,
-    projectStatusName: project.projectStatusName,
-    images: project.images.map((image) => ({
-      src: image.url,
-      alt: image.name,
-      width: 1,
-      height: 1,
-      aspectRatio: 0.75,
-      caption: image.name,
-    })),
-    links: project.links.map((link) => ({
-      id: link.id,
-      label: link.title,
-      href: link.link,
-    })),
-    description: [project.description, `Started: ${project.started}`, ...(project.ended ? [`Ended: ${project.ended}`] : [])].filter(Boolean).join("\n"),
-  }));
+  return projects.map((project) => {
+    const started = typeof project.started === "string" ? project.started : "";
+    const images = Array.isArray(project.images) ? project.images : [];
+    const links = Array.isArray(project.links) ? project.links : [];
+
+    return {
+      id: project.id,
+      name: project.title || "Untitled project",
+      tagline: "",
+      year: Number(started.slice(0, 4)) || 0,
+      discipline: "",
+      client: "",
+      myRole: typeof project.myRole === "string" && project.myRole ? [project.myRole] : [],
+      projectStatusId: project.projectStatusId,
+      projectStatusName: project.projectStatusName,
+      dynamicFields: project.dynamicFields ?? {},
+      images: images
+        .filter((image) => typeof image?.url === "string" && image.url.length > 0)
+        .map((image) => ({
+          src: image.url,
+          alt: image.name || project.title || "Project image",
+          width: image.width ?? 1,
+          height: image.height ?? 1,
+          aspectRatio: getAspectRatio(image.width, image.height),
+          caption: image.name,
+        })),
+      links: links
+        .filter((link) => typeof link?.link === "string" && typeof link?.title === "string")
+        .map((link) => ({
+          id: link.id,
+          label: link.title,
+          href: link.link,
+        })),
+      description: [
+        typeof project.description === "string" ? project.description : "",
+        started ? `Started: ${started}` : "",
+        project.ended ? `Ended: ${project.ended}` : "",
+      ].filter(Boolean).join("\n"),
+    };
+  });
 }
 
 export async function getPublicPortfolio(): Promise<PortfolioData & {

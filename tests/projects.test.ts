@@ -33,6 +33,16 @@ test('project fixtures have unique IDs and valid metadata', () => {
   }
 });
 
+test('legacy image placeholders keep their supplied aspect ratio', () => {
+  assert.equal(getProjectImageRatio({
+    src: '/images/legacy.webp',
+    alt: 'Legacy image placeholder',
+    width: 1,
+    height: 1,
+    aspectRatio: 0.75,
+  }), 0.75);
+});
+
 test('every project image exists and keeps its aspect ratio', () => {
   for (const project of projects) {
     const images = getProjectImages(project);
