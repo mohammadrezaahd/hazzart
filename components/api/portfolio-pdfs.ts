@@ -16,3 +16,11 @@ export async function setActiveAdminPortfolioPdf(id: string) {
   );
   return response.data.activePdfId;
 }
+
+export async function registerAdminPortfolioPdf(id: string, name: string) {
+  const response = await apiClient.post<{ file: { id: string; name: string; uploadedAt: string } }>(
+    "/api/admin/portfolio-pdfs",
+    { id, name },
+  );
+  return response.data.file;
+}
