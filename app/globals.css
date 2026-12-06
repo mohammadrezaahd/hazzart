@@ -4307,7 +4307,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(543px, calc((100vw - 220px) / 2), 53.027dvh);
+  width: min(590px, calc((100vw - 180px) / 2), 57.8dvh);
   aspect-ratio: 543 / 768;
   overflow: hidden;
   background: #efefef;
@@ -4381,7 +4381,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
   transform: translate(-50%, -50%);
 }
 .portfolio-pagination__count {
-  width: 60px;
+  width: 78px;
   font-family: var(--font-alef), Arial, sans-serif;
   font-size: 16px;
   font-weight: 700;
@@ -4535,8 +4535,8 @@ body:has(.portfolio-experience) .site-header .table-link img {
     transform: none;
   }
   .portfolio-mobile-progress > span {
-    width: 60px;
-    flex: 0 0 60px;
+    width: 78px;
+    flex: 0 0 78px;
     font-family: var(--font-inter), Arial, sans-serif;
     font-size: 14px;
     font-weight: 700;
@@ -4618,7 +4618,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
 @media (max-width: 899px) {
   .portfolio-mobile-window {
     top: clamp(125px, 17dvh, 160px);
-    width: min(430px, calc(100vw - 28px), calc((100dvh - 250px) * 0.707));
+    width: min(460px, calc(100vw - 20px), calc((100dvh - 220px) * 0.707));
   }
   .portfolio-mobile-title {
     width: 100%;
@@ -4818,7 +4818,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
     position: absolute;
     top: clamp(125px, 17dvh, 160px);
     left: 50%;
-    width: min(430px, calc(100vw - 28px), calc((100dvh - 250px) * 0.707));
+    width: min(460px, calc(100vw - 20px), calc((100dvh - 220px) * 0.707));
     transform: translateX(-50%);
   }
   .portfolio-mobile-title {
@@ -4837,7 +4837,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
     top: auto;
     left: auto;
     width: 100%;
-    max-width: 543px;
+    max-width: 590px;
     transform: none;
   }
   .portfolio-mobile-controls {
@@ -4882,8 +4882,8 @@ body:has(.portfolio-experience) .site-header .table-link img {
     transform: none;
   }
   .portfolio-mobile-progress > span {
-    width: 60px;
-    flex: 0 0 60px;
+    width: 78px;
+    flex: 0 0 78px;
     font-family: var(--font-inter), Arial, sans-serif;
     font-size: 14px;
     font-weight: 700;
@@ -4938,8 +4938,8 @@ body:has(.portfolio-experience) .site-header .table-link img {
 
 /* Match the uploaded book dimensions to the original empty two-page spread. */
 .portfolio-spread.stf__parent {
-  width: min(1106px, calc(100vw - 220px), calc(106.054dvh + 20px));
-  max-width: 1106px;
+  width: min(1200px, calc(100vw - 180px), calc(116dvh + 20px));
+  max-width: 1200px;
   height: auto;
 }
 .portfolio-mobile-controls {
@@ -4949,7 +4949,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
 @media (max-width: 899px) {
   .portfolio-spread.stf__parent {
     width: 100%;
-    max-width: 543px;
+    max-width: 590px;
     height: auto;
     aspect-ratio: 543 / 768;
   }
@@ -4959,12 +4959,12 @@ body:has(.portfolio-experience) .site-header .table-link img {
 /* Final responsive constraints for the PDF book and its side controls. */
 @media (min-width: 900px) {
   .portfolio-book-stage {
-    --portfolio-book-width: min(1106px, calc(100vw - 220px), calc(106.054dvh + 20px));
+    --portfolio-book-width: min(1200px, calc(100vw - 180px), calc(116dvh + 20px));
   }
 
   .portfolio-spread.stf__parent {
     width: var(--portfolio-book-width) !important;
-    max-width: 1106px !important;
+    max-width: 1200px !important;
   }
 
   .portfolio-book-stage > .portfolio-arrow--previous {
@@ -4981,7 +4981,7 @@ body:has(.portfolio-experience) .site-header .table-link img {
 @media (max-width: 899px) {
   .portfolio-spread.stf__parent {
     width: 100% !important;
-    max-width: 543px !important;
+    max-width: 590px !important;
   }
 }
 

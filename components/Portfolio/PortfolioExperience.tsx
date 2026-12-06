@@ -162,8 +162,8 @@ export function PortfolioExperience() {
         // vector-based until this point; PNG keeps fine type and artwork lossless.
         const renderMultiplier = Math.min(4.5, Math.max(3, window.devicePixelRatio * 2));
         const scale = Math.min(
-          (543 * renderMultiplier) / baseViewport.width,
-          (768 * renderMultiplier) / baseViewport.height,
+          (590 * renderMultiplier) / baseViewport.width,
+          (835 * renderMultiplier) / baseViewport.height,
         );
         const viewport = page.getViewport({ scale });
         const canvas = document.createElement('canvas');
@@ -226,13 +226,13 @@ export function PortfolioExperience() {
 
       bookRef.current.replaceChildren();
       const instance = new PageFlipConstructor(bookRef.current, {
-        width: 543,
-        height: 768,
+        width: 590,
+        height: 835,
         size: 'stretch',
         minWidth: 260,
-        maxWidth: 543,
+        maxWidth: 590,
         minHeight: 368,
-        maxHeight: 768,
+        maxHeight: 835,
         drawShadow: true,
         maxShadowOpacity: 0.32,
         flippingTime: 900,
@@ -326,8 +326,7 @@ export function PortfolioExperience() {
     if (book.getCurrentPageIndex() > 0) book.flipPrev('top');
   }, []);
 
-  const firstVisiblePage = pdf ? String(currentPage).padStart(2, '0') : '01';
-  const lastVisiblePage = pdf ? String(Math.min(currentPage + (isMobile ? 0 : 1), pageCount)).padStart(2, '0') : '02';
+  const pageIndicator = pdf ? `${currentPage} / ${pageCount}` : '1 / 1';
   const progress = pageCount > 1 ? (currentPage - 1) / (pageCount - 1) : 0;
 
   return (
@@ -345,7 +344,7 @@ export function PortfolioExperience() {
               <div className="portfolio-mobile-progress__track">
                 <i style={{ left: `calc(6.5px + ${progress * 100}% - ${progress * 13}px)` }} />
               </div>
-              <span>{firstVisiblePage}-{lastVisiblePage}</span>
+              <span>{pageIndicator}</span>
             </div>
             <ArrowButton direction="previous" onClick={() => turnPage('previous')} disabled={!canGoPrevious} mobile />
             <ArrowButton direction="next" onClick={() => turnPage('next')} disabled={!canGoNext} mobile />
@@ -353,12 +352,12 @@ export function PortfolioExperience() {
         </div>
         <ArrowButton direction="previous" onClick={() => turnPage('previous')} disabled={!canGoPrevious} />
         <ArrowButton direction="next" onClick={() => turnPage('next')} disabled={!canGoNext} />
-        <div className="portfolio-pagination" aria-label={'Pages ' + firstVisiblePage + ' to ' + lastVisiblePage}>
+        <div className="portfolio-pagination" aria-label={pdf ? `Page ${currentPage} of ${pageCount}` : 'Portfolio page'}>
           <div className="portfolio-pagination__track">
             <Image src="/portfolio/progress-line.svg" alt="" width={1023} height={1} />
             <span className="portfolio-pagination__dot" style={{ left: (progress * 100) + '%' }} />
           </div>
-          <span className="portfolio-pagination__count">{firstVisiblePage}-{lastVisiblePage}</span>
+          <span className="portfolio-pagination__count">{pageIndicator}</span>
         </div>
       </section>
 
